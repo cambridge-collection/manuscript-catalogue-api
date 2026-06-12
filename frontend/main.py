@@ -50,7 +50,10 @@ ALLOWED_FACETS = [
     "ms_digitized_s",
     "ms_repository_s",
     "ms_collection_s",
+    "roles_sm",
 ]
+
+ALLOWED_FILTERS = ALLOWED_FACETS + ["type"]
 
 app = FastAPI()
 
@@ -134,6 +137,10 @@ def translate_params(resource_type: str, **url_params):
     solr_name = ""
 
     set_params = {k: v for k, v in url_params.items() if v}
+
+    if url_params.get("rows") is not None:
+        solr_params["rows"] = url_params["rows"]
+    set_params.pop("rows", None)
 
     # Tidy compound variable searches
     date_min = generate_datestring(
@@ -233,7 +240,7 @@ def translate_params(resource_type: str, **url_params):
                     fq.append(
                         '%s:"%s"' % (solr_name, re.sub(r'^"(.+?)"$', r"\1", date))
                     )
-            elif name in ALLOWED_FACETS:
+            elif name in ALLOWED_FILTERS:
                 # match old-style xtf facet names f\d+-
                 solr_name = re.sub(r"^f[0-9]+-(.+?)$", r"facet-\1", name)
                 for x in listify(value):
@@ -419,13 +426,15 @@ async def get_items(
     ms_digitized_s: Annotated[list[str] | None, Query()] = None,
     ms_repository_s: Annotated[list[str] | None, Query()] = None,
     ms_collection_s: Annotated[list[str] | None, Query()] = None,
+    roles_sm: Annotated[list[str] | None, Query()] = None,
+    record_type: Annotated[list[str] | None, Query(alias="type")] = None,
     facet_searchable: Annotated[list[str] | None, Query()] = None,
 ):
 
     facets = {}
-    for x in filter(lambda x: x in ALLOWED_FACETS, request.query_params.keys()):
+    for x in filter(lambda x: x in ALLOWED_FILTERS, request.query_params.keys()):
         facets[x] = request.query_params.getlist(x)
-    rows = rows if rows in [8, 20] else 20
+    rows = rows if rows in [0, 8, 20] else 20
     # Limit params passed through to SOLR
     # Add facet to exclude collections from results
     params = {
