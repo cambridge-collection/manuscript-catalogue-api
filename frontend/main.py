@@ -51,6 +51,7 @@ ALLOWED_FACETS = [
     "ms_repository_s",
     "ms_collection_s",
     "roles_sm",
+    "facet-title-initial",
 ]
 
 ALLOWED_FILTERS = ALLOWED_FACETS + ["type"]
@@ -427,6 +428,9 @@ async def get_items(
     ms_repository_s: Annotated[list[str] | None, Query()] = None,
     ms_collection_s: Annotated[list[str] | None, Query()] = None,
     roles_sm: Annotated[list[str] | None, Query()] = None,
+    facet_title_initial: Annotated[
+        list[str] | None, Query(alias="facet-title-initial")
+    ] = None,
     record_type: Annotated[list[str] | None, Query(alias="type")] = None,
     facet_searchable: Annotated[list[str] | None, Query()] = None,
 ):
