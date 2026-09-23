@@ -50,6 +50,7 @@ ALLOWED_FACETS = [
     "ms_digitized_s",
     "ms_repository_s",
     "ms_collection_s",
+    "institution_sm",
     "roles_sm",
     "facet-title-initial",
 ]
@@ -427,6 +428,7 @@ async def get_items(
     ms_digitized_s: Annotated[list[str] | None, Query()] = None,
     ms_repository_s: Annotated[list[str] | None, Query()] = None,
     ms_collection_s: Annotated[list[str] | None, Query()] = None,
+    institution_sm: Annotated[list[str] | None, Query()] = None,
     roles_sm: Annotated[list[str] | None, Query()] = None,
     facet_title_initial: Annotated[
         list[str] | None, Query(alias="facet-title-initial")
