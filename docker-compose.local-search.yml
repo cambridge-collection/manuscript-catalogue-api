@@ -1,0 +1,14 @@
+include:
+  - ../manuscript-catalogue-solr/docker-compose.yml
+
+services:
+  cudl-search-api:
+    extends:
+      file: docker-compose.yml
+      service: cudl-search-api
+    environment:
+      SOLR_HOST: solr
+      SOLR_PORT: 8983
+      CORS_ALLOW_LOCALHOST: ${CORS_ALLOW_LOCALHOST:-false}
+    depends_on:
+      - solr
