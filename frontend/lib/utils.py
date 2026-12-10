@@ -1,4 +1,3 @@
-import json
 from typing import Any
 
 import httpx
@@ -17,14 +16,22 @@ def listify(p: Any) -> list[Any]:
     return p if isinstance(p, list) else [p]
 
 
-def solr_error(e: httpx.HTTPError) -> HTTPException:
-    if isinstance(e, httpx.HTTPStatusError):
-        try:
-            detail = e.response.json()["error"]["msg"]
-        except (ValueError, KeyError, TypeError):
-            detail = e.response.reason_phrase
-        return HTTPException(status_code=e.response.status_code, detail=detail)
-    return HTTPException(status_code=502, detail=str(e).split(":")[-1])
+def http_exception_from_request_error(e: httpx.HTTPError) -> HTTPException:
+    response = getattr(e, "response", None)
+    if response is None:
+        status_code = 504 if isinstance(e, httpx.TimeoutException) else 502
+        return HTTPException(
+            status_code=status_code, detail=str(e).split(":")[-1] or type(e).__name__
+        )
+    try:
+        results = response.json()
+    except ValueError:
+        results = {}
+    status_code = (
+        results.get("responseHeader", {}).get("status") or response.status_code
+    )
+    detail = results.get("error", {}).get("msg") or response.reason_phrase or str(e)
+    return HTTPException(status_code=status_code, detail=detail)
 
 
 async def delete_resource(resource_type: str, delete_query: str) -> int:
@@ -43,7 +50,7 @@ async def delete_resource(resource_type: str, delete_query: str) -> int:
             )
             response.raise_for_status()
         except httpx.HTTPError as e:
-            raise solr_error(e)
+            raise http_exception_from_request_error(e)
     return response.status_code
 
 
@@ -53,18 +60,12 @@ async def get_request(resource_type: str, **kwargs):
         raise HTTPException(
             status_code=INTERNAL_ERROR_STATUS_CODE, detail="Invalid resource type"
         )
-    async with httpx.AsyncClient(timeout=60) as client:
+    async with httpx.AsyncClient(timeout=SOLR_SEARCH_TIMEOUT) as client:
         try:
             response = await client.get(f"{SOLR_URL}/solr/{core}/spell", params=kwargs)
             response.raise_for_status()
-        except httpx.HTTPStatusError as e:
-            results = json.loads(e.response.text)
-            raise HTTPException(
-                status_code=results["responseHeader"]["status"],
-                detail=results["error"]["msg"],
-            )
         except httpx.HTTPError as e:
-            raise HTTPException(status_code=502, detail=str(e).split(":")[-1])
+            raise http_exception_from_request_error(e)
     return response.json()
 
 
@@ -84,5 +85,5 @@ async def put_item(resource_type: str, data, params):
             )
             response.raise_for_status()
         except httpx.HTTPError as e:
-            raise solr_error(e)
+            raise http_exception_from_request_error(e)
     return response.status_code

@@ -1,6 +1,8 @@
 import logging
 import os
 
+import httpx
+
 import frontend.custom.implementation as implementation
 
 logger = logging.getLogger("gunicorn.error")
@@ -15,3 +17,5 @@ if not SOLR_PORT:
 SOLR_URL = f"http://{SOLR_HOST}:{SOLR_PORT}"
 
 INTERNAL_ERROR_STATUS_CODE = 500
+
+SOLR_SEARCH_TIMEOUT = httpx.Timeout(15, connect=5)

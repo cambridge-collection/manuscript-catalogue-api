@@ -146,7 +146,7 @@ def translate_params(**url_params):
                 value_final = f"({val_string})"
                 q.append(f"{name}:{value_final}")
 
-    solr_params["fq"] = fq
+    solr_params["fq"] = list(dict.fromkeys(fq))
 
     # Hack to ensure that empty q string or * returns all records
     # The whole code that generates the query string will need to be re-examined to deal with this better

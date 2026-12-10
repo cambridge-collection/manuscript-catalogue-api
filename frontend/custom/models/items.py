@@ -3,7 +3,7 @@ import logging
 import urllib.parse
 from typing import Annotated
 
-from fastapi import APIRouter, Query, Request
+from fastapi import APIRouter, HTTPException, Query, Request
 
 import frontend.lib.utils as utils
 from frontend.custom.config import ALLOWED_FILTERS
@@ -81,10 +81,17 @@ async def get_summary(q: list[str] = Query(default=None), fq: str | None = None)
 async def update_item(request: Request):
     data = await request.body()
 
-    json_dict = json.loads(data)
-
-    logger.info("Indexing %s", json_dict["id"])
-    status_code = await utils.put_item("item", data, {})
+    try:
+        json_dict = json.loads(data)
+    except ValueError:
+        json_dict = None
+    if isinstance(json_dict, dict) and json_dict.get("id"):
+        logger.info("Indexing %s", json_dict["id"])
+        status_code = await utils.put_item("item", data, {})
+    else:
+        detail = "Invalid item JSON: expected an object with an id"
+        logger.error(detail)
+        raise HTTPException(status_code=400, detail=detail)
     return status_code
 
 
