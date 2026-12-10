@@ -11,7 +11,6 @@ if os.getenv("CORS_ALLOW_LOCALHOST", "").lower() == "true":
 CORE_MAP = {
     # resource name -> solr core name
     "item": "mscat",
-    "collection": "collection",
 }
 
 ALLOWED_FACETS = [
